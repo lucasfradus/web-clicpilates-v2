@@ -6,6 +6,21 @@ import type { Sede } from '@/lib/reservas/types';
 import { formatPrice } from '@/lib/reservas/format';
 import { trackEvent } from '@/lib/reservas/analytics';
 import { Iso } from '@/components/reservas/Iso';
+import imagenLoader, { ANCHOS } from '@/lib/imagen-loader';
+
+/**
+ * Ancho de la tarjeta en la grilla de /estudios: una columna hasta 768px, dos
+ * hasta 1024px y tres arriba (styles/reservas/Landing.css).
+ */
+const SIZES = '(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 360px';
+
+/**
+ * Sin `?w=` el storage devuelve la foto tal como salió del celular (3-5 MB);
+ * con las 10 sedes eran ~25 MB por visita. El loader pide la variante WebP.
+ */
+function srcSetDe(src: string): string {
+  return ANCHOS.map((w) => `${imagenLoader({ src, width: w })} ${w}w`).join(', ');
+}
 
 export function SedeCard({ sede }: { sede: Sede }) {
   const [imgBroken, setImgBroken] = useState(false);
@@ -26,8 +41,12 @@ export function SedeCard({ sede }: { sede: Sede }) {
         {showImg ? (
           // eslint-disable-next-line @next/next/no-img-element -- igual que en el portal: cae al isotipo si la foto falla
           <img
-            src={sede.imagenUrl!}
+            src={imagenLoader({ src: sede.imagenUrl!, width: 640 })}
+            srcSet={srcSetDe(sede.imagenUrl!)}
+            sizes={SIZES}
             alt={sede.nombre}
+            loading="lazy"
+            decoding="async"
             onError={() => setImgBroken(true)}
           />
         ) : (
